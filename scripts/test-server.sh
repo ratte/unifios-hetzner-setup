@@ -49,15 +49,10 @@ fi
 section "Checks from outside"
 
 SSH_P="$(server_ssh_port)"
-for port in "$SSH_P" 8080 80; do
+for port in "$SSH_P" "$UOS_UI_PORT" 8080 80; do
   if nc -z -w 5 "$IP" "$port" 2>/dev/null; then result PASS "TCP port $port reachable"
   else result FAIL "TCP port $port reachable"; fi
 done
-if nc -z -w 5 "$IP" "$UOS_UI_PORT" 2>/dev/null; then
-  result PASS "Web UI port $UOS_UI_PORT reachable from here"
-else
-  result WARN "Web UI port $UOS_UI_PORT reachable from here" "closed – this IP is not in UI_ALLOWED_CIDRS?"
-fi
 
 # Ports that UniFi OS uses internally or that are optional and disabled.
 closed_ports=(443 8443 8843 9543 5671 11084 27117 28082)
@@ -106,7 +101,7 @@ if [[ -n "${FLOATING_IP:-}" ]]; then
 fi
 
 # Web UI certificate (via the address the domain resolves to, if it is ours)
-if grep -qw -- "$PUBLIC_IP" <<<"$a_records" && nc -z -w 5 "$PUBLIC_IP" "$UOS_UI_PORT" 2>/dev/null; then
+if grep -qw -- "$PUBLIC_IP" <<<"$a_records"; then
   if curl -fsS -o /dev/null --max-time 15 "https://$DOMAIN:$UOS_UI_PORT/"; then
     enddate="$(echo | timeout 15 openssl s_client -connect "$PUBLIC_IP:$UOS_UI_PORT" -servername "$DOMAIN" 2>/dev/null \
       | openssl x509 -noout -enddate 2>/dev/null | sed 's/^notAfter=//')"

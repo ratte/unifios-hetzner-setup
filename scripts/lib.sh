@@ -85,10 +85,6 @@ load_env() {
     TF_VAR_admin_allowed_cidrs="$(words_to_json "$ADMIN_ALLOWED_CIDRS")"
     export TF_VAR_admin_allowed_cidrs
   fi
-  if [[ -n "${UI_ALLOWED_CIDRS:-}" ]]; then
-    TF_VAR_ui_allowed_cidrs="$(words_to_json "$UI_ALLOWED_CIDRS")"
-    export TF_VAR_ui_allowed_cidrs
-  fi
 
   ADMIN_USER="${ADMIN_USER:-uadmin}"
 

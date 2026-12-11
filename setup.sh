@@ -8,7 +8,6 @@
 #   ./setup.sh lint              Static checks (no Hetzner access)
 #   ./setup.sh ssh [command]     SSH into the server
 #   ./setup.sh admin-access <networks|any>   Restrict SSH (with auto-rollback)
-#   ./setup.sh ui-access <networks|any>      Restrict the web UI 11443 (with auto-rollback)
 #   ./setup.sh cert              Request/deploy the Let's Encrypt certificate
 #   ./setup.sh backup [full|unf] Full backup (UniFi OS stopped briefly) or the .unf autobackups
 #   ./setup.sh update [version]  Upgrade UniFi OS Server (default: UOS_VERSION from .env)
@@ -20,7 +19,7 @@ set -euo pipefail
 # shellcheck source=scripts/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib.sh"
 
-usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
 
 confirm() { # confirm "question"
   [[ "${AUTO_APPROVE:-false}" == "true" ]] && return 0
@@ -99,8 +98,8 @@ show_next_steps() {
   info "Next steps"
   echo "    1. Open https://${host}:${UOS_UI_PORT}"
   migration_pending && echo "       (self-signed certificate until the cut-over – accept the warning once)"
-  echo "    2. Setup wizard: choose \"Proceed Without a UI Account\" for local accounts only,"
-  echo "       or sign in with a UI account. Use a strong password: local accounts have no MFA."
+  echo "    2. Setup wizard – finish it right away (until then anyone can claim the server):"
+  echo "       \"Proceed Without a UI Account\" for local accounts only. Use strong passwords."
   echo "    3. Migration: UniFi Network → Settings → System → Backups → Restore the .unf"
   echo "       of the old controller, then recreate the admins (docs/MIGRATION.md)."
   migration_pending && echo "    4. When everything looks right: ./setup.sh cutover"
@@ -127,22 +126,6 @@ prompt_admin_user() {
   fi
   ADMIN_USER="$user"
   export TF_VAR_admin_user="$user"
-}
-
-# Web UI networks: empty in .env = only the current public IPv4 of this machine.
-prompt_ui_cidrs() {
-  if [[ -n "${UI_ALLOWED_CIDRS:-}" ]]; then
-    info "Web UI networks: ${UI_ALLOWED_CIDRS}"
-    return
-  fi
-  local myip
-  myip="$(my_public_ipv4)"
-  [[ -n "$myip" ]] || die "UI_ALLOWED_CIDRS is empty and the public IP could not be determined – set it in .env (or \"any\")."
-  UI_ALLOWED_CIDRS="${myip}/32"
-  set_env_value UI_ALLOWED_CIDRS "\"${UI_ALLOWED_CIDRS}\""
-  ok "Web UI only from your current IP: UI_ALLOWED_CIDRS=${UI_ALLOWED_CIDRS} saved to .env"
-  TF_VAR_ui_allowed_cidrs="$(words_to_json "$UI_ALLOWED_CIDRS")"
-  export TF_VAR_ui_allowed_cidrs
 }
 
 # Ask for the SSH key source for the new server: GitHub user or own key.
@@ -239,7 +222,6 @@ cmd_deploy() {
   if [[ -z "$(server_id)" ]]; then
     prompt_admin_user
     prompt_ssh_keys
-    prompt_ui_cidrs
   else
     info "Existing server, user: ${ADMIN_USER}"
     [[ -n "${GITHUB_USER:-}${SSH_PUBLIC_KEY:-}" ]] || prompt_ssh_keys
@@ -269,21 +251,17 @@ cmd_deploy() {
   return "$test_rc"
 }
 
-# Restrict SSH (set) or the web UI (set-ui), verified with a new connection.
-cmd_access() { # cmd_access <set|set-ui> <label> <networks...>
-  local action="$1" label="$2" env_key cmd_name
-  shift 2
-  if [[ "$action" == set ]]; then env_key=ADMIN_ALLOWED_CIDRS; cmd_name=admin-access
-  else env_key=UI_ALLOWED_CIDRS; cmd_name=ui-access; fi
+# Restrict SSH to networks, verified with a new connection.
+cmd_admin_access() {
   load_env
   local nets="${*:-}"
-  [[ -n "$nets" ]] || die "Usage: ./setup.sh ${cmd_name} \"203.0.113.10/32 [more]\" | any"
-  warn "${label} will be restricted to these networks: ${nets}"
+  [[ -n "$nets" ]] || die "Usage: ./setup.sh admin-access \"203.0.113.10/32 [more]\" | any"
+  warn "SSH will be restricted to these networks: ${nets}"
   local myip
   myip="$(my_public_ipv4)"
   [[ -n "$myip" ]] && echo "    Your current public IPv4: ${myip}"
   confirm "Continue?" || die "Aborted."
-  remote "sudo uos-admin-access ${action} $(printf '%q' "$nets")"
+  remote "sudo uos-admin-access set $(printf '%q' "$nets")"
   sleep 3
   info "Checking access with a new connection"
   if remote 'sudo uos-admin-access confirm'; then
@@ -291,8 +269,8 @@ cmd_access() { # cmd_access <set|set-ui> <label> <networks...>
   else
     die "No access with the new rules – they will be rolled back automatically in ~3 minutes."
   fi
-  set_env_value "$env_key" "\"${nets}\""
-  ok "${env_key} updated in .env (used if the server is recreated)"
+  set_env_value ADMIN_ALLOWED_CIDRS "\"${nets}\""
+  ok "ADMIN_ALLOWED_CIDRS updated in .env (used if the server is recreated)"
 }
 
 cmd_backup() {
@@ -380,7 +358,6 @@ cmd_recreate() {
   tf_prepare
   prompt_admin_user
   prompt_ssh_keys
-  prompt_ui_cidrs
   check_local_ssh_key
   tf_apply -input=false -replace=hcloud_server.uos
   SKIP_REQUIREMENTS=true cmd_deploy
@@ -409,8 +386,7 @@ main() {
     test)          bash "$REPO_DIR/scripts/test-server.sh" ;;
     lint)          bash "$REPO_DIR/scripts/lint.sh" ;;
     ssh)           load_env; ssh_opts; exec ssh "${SSH_OPTS[@]/BatchMode=yes/BatchMode=no}" "${ADMIN_USER}@$(server_ip)" "$@" ;;
-    admin-access)  cmd_access set "SSH" "$@" ;;
-    ui-access)     cmd_access set-ui "The web UI (port ${UOS_UI_PORT})" "$@" ;;
+    admin-access)  cmd_admin_access "$@" ;;
     cert)          load_env; cmd_cert_remote ;;
     backup)        cmd_backup "$@" ;;
     update)        cmd_update "$@" ;;

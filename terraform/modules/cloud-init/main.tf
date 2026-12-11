@@ -22,7 +22,6 @@ locals {
       { path = "/etc/uos-setup/settings.env", mode = "0600", content = templatefile("${local.tpl_dir}/settings.env.tftpl", {
         admin_user            = var.admin_user
         admin_cidrs           = join(" ", var.admin_cidrs)
-        ui_cidrs              = join(" ", var.ui_cidrs)
         ssh_port              = var.ssh_port
         uos_domain            = var.uos_domain
         letsencrypt_email     = var.letsencrypt_email

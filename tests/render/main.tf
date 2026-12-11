@@ -9,7 +9,6 @@ locals {
     ssh_keys              = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleExampleExampleExampleExampleExample"]
     ssh_port              = 2222
     admin_cidrs           = ["any"]
-    ui_cidrs              = ["198.51.100.7/32"]
     uos_domain            = "unifi.example.com"
     letsencrypt_email     = "admin@example.com"
     uos_version           = "6.0.24"
@@ -31,7 +30,6 @@ module "with_floating_ip" {
   ssh_keys              = local.common.ssh_keys
   ssh_port              = local.common.ssh_port
   admin_cidrs           = local.common.admin_cidrs
-  ui_cidrs              = local.common.ui_cidrs
   uos_domain            = local.common.uos_domain
   letsencrypt_email     = local.common.letsencrypt_email
   uos_version           = local.common.uos_version
@@ -53,7 +51,6 @@ module "without_floating_ip" {
   ssh_keys              = local.common.ssh_keys
   ssh_port              = local.common.ssh_port
   admin_cidrs           = local.common.admin_cidrs
-  ui_cidrs              = local.common.ui_cidrs
   uos_domain            = local.common.uos_domain
   letsencrypt_email     = local.common.letsencrypt_email
   uos_version           = local.common.uos_version

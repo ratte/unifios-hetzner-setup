@@ -83,7 +83,6 @@ module "cloud_init" {
   ssh_keys              = values(local.keys_by_norm)
   ssh_port              = var.ssh_port
   admin_cidrs           = var.admin_allowed_cidrs
-  ui_cidrs              = var.ui_allowed_cidrs
   uos_domain            = var.uos_domain
   letsencrypt_email     = var.letsencrypt_email
   uos_version           = var.uos_version

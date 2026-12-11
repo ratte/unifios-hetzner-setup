@@ -77,8 +77,6 @@ for rule in "${rules[@]}"; do
   fi
 done
 pass "Admin networks (SSH)" "${ADMIN_CIDRS:-?}"
-if [[ "${UI_CIDRS:-any}" == "any" ]]; then warn "Web UI networks" "open to everyone (./setup.sh ui-access)"
-else pass "Web UI networks" "$UI_CIDRS"; fi
 
 # --- Device syslog allowlist ---------------------------------------------------
 if [[ "${ENABLE_REMOTE_SYSLOG:-false}" == "true" ]]; then

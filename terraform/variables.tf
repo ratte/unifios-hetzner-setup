@@ -90,17 +90,6 @@ variable "admin_allowed_cidrs" {
   }
 }
 
-variable "ui_allowed_cidrs" {
-  description = "Source networks for the UniFi OS web UI (11443/tcp). Local accounts have no MFA, so restrict this once you know your networks."
-  type        = list(string)
-  default     = ["any"]
-
-  validation {
-    condition     = length(var.ui_allowed_cidrs) > 0 && alltrue([for c in var.ui_allowed_cidrs : c == "any" || can(cidrhost(c, 0))])
-    error_message = "ui_allowed_cidrs: \"any\" or valid CIDR networks."
-  }
-}
-
 variable "ssh_port" {
   description = "TCP port of the SSH server."
   type        = number

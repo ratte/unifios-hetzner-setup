@@ -4,7 +4,7 @@
 
 | Path | Content |
 |---|---|
-| `/etc/uos-setup/settings.env` | Admin user, admin/UI networks, ports, Floating IP, options |
+| `/etc/uos-setup/settings.env` | Admin user, SSH networks, ports, Floating IP, options |
 | `/usr/local/sbin/uos-*` | Bootstrap, install, firewall, admin access, certificate, syslog allowlist |
 | `/var/log/uos-bootstrap.log` | Log of the initial setup |
 | `/var/lib/uos-setup/installed-version` | Installed UniFi OS Server version |
@@ -30,13 +30,12 @@
 ./setup.sh test                                       # full functional test
 ```
 
-## Restricting access
+## Restricting SSH access
 
 ```bash
 ./setup.sh admin-access "203.0.113.10/32"                 # SSH from one IP
 ./setup.sh admin-access "203.0.113.10/32 2001:db8::/48"   # several networks
-./setup.sh ui-access "203.0.113.10/32 198.51.100.0/24"    # web UI 11443
-./setup.sh ui-access any                                  # open everywhere again
+./setup.sh admin-access any                               # open everywhere again
 ```
 
 How it works: the new rules are applied and a rollback timer (3 minutes) starts. The
@@ -47,8 +46,7 @@ Directly on the server:
 
 ```bash
 sudo uos-admin-access show
-sudo uos-admin-access set "203.0.113.10/32"       # SSH
-sudo uos-admin-access set-ui "203.0.113.10/32"    # web UI
+sudo uos-admin-access set "203.0.113.10/32"
 sudo uos-admin-access confirm                     # from a new session
 sudo uos-admin-access rollback
 ```
@@ -149,7 +147,7 @@ is only unassigned, never deleted. Remove DNS records yourself afterwards.
 | Direct login without the script | `ssh -p 2222 uadmin@<ip>` (or the user you chose) |
 | `SSH not reachable` | The local private key does not match the configured public key → set `SSH_KEY_FILE` or `ssh-add` |
 | Port 2222 suddenly `Connection refused` | fail2ban banned your IP after failed logins. Fix the key and wait for the ban to expire (1 h) |
-| Web UI times out | Your IP is not in `UI_ALLOWED_CIDRS` → `./setup.sh ui-access "<ip>/32"` (via SSH) |
+| Web UI times out | `./setup.sh ssh 'sudo systemctl status uosserver; sudo ufw status | grep 11443'` |
 | cloud-init reports an error | `./setup.sh ssh 'sudo cloud-init status --long; sudo tail -100 /var/log/uos-bootstrap.log'` |
 | Installer: "not enough space" | `/home` needs ≥ 15 GB free; choose a larger `SERVER_TYPE` |
 | Browser shows a self-signed certificate | DNS does not point here yet, or certbot failed: `./setup.sh cert`, then `sudo journalctl -t uos-cert` |

@@ -5,7 +5,6 @@ variable "admin_user" { type = string }
 variable "ssh_keys" { type = list(string) }
 variable "ssh_port" { type = number }
 variable "admin_cidrs" { type = list(string) }
-variable "ui_cidrs" { type = list(string) }
 variable "uos_domain" { type = string }
 variable "letsencrypt_email" { type = string }
 variable "uos_version" { type = string }

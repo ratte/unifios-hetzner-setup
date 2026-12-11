@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# uos-admin-access – restrict SSH or the web UI to specific networks, with an
+# uos-admin-access – restrict SSH to specific networks, with an
 # automatic rollback if no confirmation arrives.
 #
 #   uos-admin-access show
-#   uos-admin-access set    "203.0.113.10/32 2001:db8::/48"   # SSH, or "any"
-#   uos-admin-access set-ui "203.0.113.10/32"                  # web UI 11443, or "any"
+#   uos-admin-access set "203.0.113.10/32 2001:db8::/48"   # or "any"
 #   uos-admin-access confirm      # keep the new rules
 #   uos-admin-access rollback     # restore the previous rules
 #
-# After "set"/"set-ui", the change is rolled back automatically after
+# After "set", the change is rolled back automatically after
 # ROLLBACK_SECONDS unless "confirm" is called (from a NEW SSH connection).
 set -euo pipefail
 
@@ -32,7 +31,7 @@ cancel_timer() {
 
 set_networks() { # set_networks <KEY> "<cidrs>"
   local key="$1" new="$2" c tmp
-  [[ -n "$new" ]] || { echo "Usage: $0 set|set-ui \"<cidr> [<cidr> ...]|any\"" >&2; exit 2; }
+  [[ -n "$new" ]] || { echo "Usage: $0 set \"<cidr> [<cidr> ...]|any\"" >&2; exit 2; }
   for c in $new; do
     valid_cidr "$c" || { echo "Invalid network: $c" >&2; exit 2; }
   done
@@ -56,11 +55,10 @@ set_networks() { # set_networks <KEY> "<cidrs>"
 cmd="${1:-show}"
 case "$cmd" in
   show)
-    grep -E '^(ADMIN_CIDRS|UI_CIDRS)=' "$SETTINGS"
-    ufw status | grep -E 'admin-(ssh|ui)' || true
+    grep '^ADMIN_CIDRS=' "$SETTINGS"
+    ufw status | grep -E 'admin-ssh' || true
     ;;
-  set)    set_networks ADMIN_CIDRS "${2:-}" ;;
-  set-ui) set_networks UI_CIDRS "${2:-}" ;;
+  set) set_networks ADMIN_CIDRS "${2:-}" ;;
   confirm)
     cancel_timer
     rm -f "$BACKUP"
@@ -72,13 +70,13 @@ case "$cmd" in
       cat "$BACKUP" > "$SETTINGS"
       rm -f "$BACKUP"
       /usr/local/sbin/uos-firewall >/dev/null
-      echo "Rollback done: $(grep -E '^(ADMIN_CIDRS|UI_CIDRS)=' "$SETTINGS" | xargs)"
+      echo "Rollback done: $(grep '^ADMIN_CIDRS=' "$SETTINGS")"
     else
       echo "No backup present – nothing to roll back."
     fi
     ;;
   *)
-    echo "Usage: $0 {show|set|set-ui|confirm|rollback}" >&2
+    echo "Usage: $0 {show|set|confirm|rollback}" >&2
     exit 2
     ;;
 esac

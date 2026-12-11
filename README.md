@@ -24,7 +24,7 @@ Hetzner **Floating IP** is moved over only when the new server is ready
 | Syslog | Only from adopted devices: an nftables set is rebuilt every minute from successful `/inform` requests (works with dynamic device IPs). Old/oversized syslog files are cleaned up daily |
 | Floating IP | Optional; configured on the server, assigned with `./setup.sh cutover` |
 | SSH | Port `2222`, public key only, no root, one admin user, optional source networks |
-| Firewall | ufw default deny; web UI restricted to your IP by default; fail2ban (sshd aggressive + recidive) |
+| Firewall | ufw default deny (web UI, inform, STUN and port 80 public); fail2ban (sshd aggressive + recidive) |
 | Updates | unattended-upgrades with automatic reboot at 04:00 |
 | Tests | `./setup.sh test` checks ~60 points on and outside the server |
 
@@ -33,7 +33,7 @@ Hetzner **Floating IP** is moved over only when the new server is ready
 ```
                  Internet
    devices ──8080/tcp, 3478/udp, 5514/udp───┐
-   admins ───11443/tcp (UI_ALLOWED_CIDRS)───┤
+   admins ───11443/tcp (web UI, public)─────┤
    admins ───2222/tcp  (ADMIN_ALLOWED_CIDRS)┤
    Let's Encrypt ──80/tcp (certbot)─────────┤
                                             ▼
@@ -73,7 +73,6 @@ Hetzner **Floating IP** is moved over only when the new server is ready
 ./setup.sh lint              Static checks (no Hetzner access)
 ./setup.sh ssh [command]     SSH into the server
 ./setup.sh admin-access <networks|any>   Restrict SSH (with auto-rollback)
-./setup.sh ui-access <networks|any>      Restrict the web UI 11443 (with auto-rollback)
 ./setup.sh cert              Request/deploy the Let's Encrypt certificate
 ./setup.sh backup [full|unf] Full backup (UniFi OS stopped briefly) or the .unf autobackups
 ./setup.sh update [version]  Upgrade UniFi OS Server (default: UOS_VERSION from .env)
@@ -98,10 +97,10 @@ Hetzner **Floating IP** is moved over only when the new server is ready
 
 ## Security notes
 
-- **Web UI access**: local UniFi OS accounts have no MFA. By default only the IP you
-  deploy from may reach port 11443. Add more networks with `./setup.sh ui-access`.
+- **Web UI access**: port 11443 is reachable from everywhere. Local UniFi OS accounts
+  have no MFA, so use long, unique passwords for every admin.
 - **Setup wizard**: until it is finished, anyone who reaches port 11443 can claim the
-  server. Finish it right after deploy, or keep `UI_ALLOWED_CIDRS` narrow.
+  server. Finish it right after deploy.
 - **No secrets in cloud-init**: user_data contains no passwords or keys apart from
   public SSH keys. `.env` and `.state/` (state, backups) are ignored by git.
 - **Change protection**: `user_data`, `ssh_keys` and `image` are ignored after creation,
