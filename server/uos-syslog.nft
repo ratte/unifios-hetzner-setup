@@ -1,0 +1,23 @@
+#!/usr/sbin/nft -f
+# Managed by unifios-hetzner-setup. Loaded by uos-syslog-firewall.service.
+#
+# Device syslog (5514/udp) only from the public addresses of the adopted
+# devices. The set is filled every minute by uos-syslog-allowlist from the
+# successful /inform requests in UniFi's access.log. ufw allows 5514/udp; this
+# separate table drops everything else (a drop in any base chain is final).
+
+# Idempotent reload: create (if missing), then delete and redefine.
+table inet uos_syslog
+delete table inet uos_syslog
+
+table inet uos_syslog {
+  set allowed_v4 {
+    type ipv4_addr
+  }
+
+  chain input {
+    type filter hook input priority filter - 10; policy accept;
+    udp dport 5514 ip saddr @allowed_v4 accept
+    udp dport 5514 counter drop comment "syslog from unknown IPs"
+  }
+}

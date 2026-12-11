@@ -1,0 +1,11 @@
+# Managed by unifios-hetzner-setup.
+[Unit]
+Description=Daily cleanup of UniFi device syslog files
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

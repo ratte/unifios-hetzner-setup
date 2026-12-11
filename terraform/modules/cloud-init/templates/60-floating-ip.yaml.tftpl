@@ -1,0 +1,10 @@
+# Managed by unifios-hetzner-setup.
+# Hetzner Floating IP. Configured permanently; traffic only arrives once the IP
+# is assigned to this server (./setup.sh cutover).
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    eth0:
+      addresses:
+        - ${floating_ip}/32

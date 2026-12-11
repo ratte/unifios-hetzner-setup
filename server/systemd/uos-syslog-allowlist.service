@@ -1,0 +1,9 @@
+# Managed by unifios-hetzner-setup.
+[Unit]
+Description=Update the device syslog allowlist from UniFi /inform requests
+Requires=uos-syslog-firewall.service
+After=uos-syslog-firewall.service uosserver.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/uos-syslog-allowlist

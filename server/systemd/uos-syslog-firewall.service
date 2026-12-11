@@ -1,0 +1,15 @@
+# Managed by unifios-hetzner-setup.
+[Unit]
+Description=nftables table inet uos_syslog (device syslog allowlist on 5514/udp)
+After=ufw.service
+Before=uosserver.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/uos-setup/uos-syslog.nft
+ExecStartPost=-/usr/local/sbin/uos-syslog-allowlist
+ExecStop=/usr/sbin/nft delete table inet uos_syslog
+
+[Install]
+WantedBy=multi-user.target

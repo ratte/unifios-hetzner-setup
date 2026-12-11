@@ -1,0 +1,14 @@
+# Secrets and local state (backups contain WLAN keys, certificates, database)
+.env
+.state/
+
+# OpenTofu / Terraform
+**/.terraform/
+**/.terraform.lock.hcl
+**/.terraform.lock.hcl.bak
+**/*.tfstate
+**/*.tfstate.*
+terraform/*.tfvars
+terraform/crash.log
+terraform/override.tf
+terraform/*_override.tf

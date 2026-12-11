@@ -1,0 +1,15 @@
+# Managed by unifios-hetzner-setup.
+# "00-" makes these values apply before 50-cloud-init.conf (first match wins).
+Port ${ssh_port}
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+MaxAuthTries 3
+LoginGraceTime 30
+X11Forwarding no
+ClientAliveInterval 300
+ClientAliveCountMax 2
+AllowUsers ${admin_user}

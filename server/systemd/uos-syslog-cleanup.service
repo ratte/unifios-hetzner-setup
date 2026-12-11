@@ -1,0 +1,9 @@
+# Managed by unifios-hetzner-setup.
+[Unit]
+Description=Limit disk usage of UniFi device syslog files
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/usr/local/sbin/uos-syslog-cleanup
