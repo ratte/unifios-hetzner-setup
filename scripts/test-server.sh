@@ -49,7 +49,17 @@ fi
 section "Checks from outside"
 
 SSH_P="$(server_ssh_port)"
-for port in "$SSH_P" "$UOS_UI_PORT" 8080 80; do
+UI_PUBLIC=false
+remote "sudo grep -q '^UI_PUBLIC=\"true\"' /etc/uos-setup/settings.env" 2>/dev/null && UI_PUBLIC=true
+open_ports=("$SSH_P" 8080 80)
+if [[ "$UI_PUBLIC" == "true" ]]; then
+  open_ports+=("$UOS_UI_PORT")
+elif nc -z -w 3 "$IP" "$UOS_UI_PORT" 2>/dev/null; then
+  result FAIL "Web UI closed until the wizard is done" "port $UOS_UI_PORT open!"
+else
+  result PASS "Web UI closed until the wizard is done" "./setup.sh wizard"
+fi
+for port in "${open_ports[@]}"; do
   if nc -z -w 5 "$IP" "$port" 2>/dev/null; then result PASS "TCP port $port reachable"
   else result FAIL "TCP port $port reachable"; fi
 done
@@ -101,7 +111,7 @@ if [[ -n "${FLOATING_IP:-}" ]]; then
 fi
 
 # Web UI certificate (via the address the domain resolves to, if it is ours)
-if grep -qw -- "$PUBLIC_IP" <<<"$a_records"; then
+if [[ "$UI_PUBLIC" == "true" ]] && grep -qw -- "$PUBLIC_IP" <<<"$a_records"; then
   if curl -fsS -o /dev/null --max-time 15 "https://$DOMAIN:$UOS_UI_PORT/"; then
     enddate="$(echo | timeout 15 openssl s_client -connect "$PUBLIC_IP:$UOS_UI_PORT" -servername "$DOMAIN" 2>/dev/null \
       | openssl x509 -noout -enddate 2>/dev/null | sed 's/^notAfter=//')"

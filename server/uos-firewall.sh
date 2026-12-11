@@ -2,8 +2,9 @@
 # uos-firewall – host firewall (ufw) for the UniFi OS Server.
 # Managed by unifios-hetzner-setup. Idempotent, can be run again at any time.
 #
-# Public:            11443/tcp (web UI), 8080/tcp (inform), 3478/udp (STUN),
-#                    80/tcp (Let's Encrypt)
+# Public:            8080/tcp (inform), 3478/udp (STUN), 80/tcp (Let's Encrypt),
+#                    11443/tcp (web UI) once UI_PUBLIC=true – it stays closed
+#                    until the setup wizard is done (reachable via SSH tunnel)
 # Optional:          5514/udp (device syslog, additionally filtered by the
 #                    nftables allowlist "inet uos_syslog"), 8444 + 8880–8882/tcp
 #                    (guest portal), 6789/tcp (speed test)
@@ -25,7 +26,7 @@ ufw default allow outgoing >/dev/null
 
 # Remove rules that this script manages and that depend on settings (highest number first).
 mapfile -t old_rules < <(ufw status numbered 2>/dev/null \
-  | awk -F'[][]' '/# (admin-ssh|admin-ui|uos-opt-)/ { gsub(/ /, "", $2); print $2 }' | sort -rn)
+  | awk -F'[][]' '/# (admin-ssh|admin-ui|uos-webui|uos-opt-)/ { gsub(/ /, "", $2); print $2 }' | sort -rn)
 for n in "${old_rules[@]}"; do
   ufw --force delete "$n" >/dev/null
 done
@@ -39,8 +40,10 @@ for cidr in $ADMIN_CIDRS; do
   fi
 done
 
-# Web UI, devices and certificate renewal
-ufw allow 11443/tcp comment 'uos-webui' >/dev/null
+# Web UI (only after the setup wizard), devices and certificate renewal
+if [[ "${UI_PUBLIC:-false}" == "true" ]]; then
+  ufw allow 11443/tcp comment 'uos-webui' >/dev/null
+fi
 ufw allow 8080/tcp comment 'uos-inform' >/dev/null
 ufw allow 3478/udp comment 'uos-stun' >/dev/null
 ufw allow 80/tcp comment 'uos-letsencrypt' >/dev/null

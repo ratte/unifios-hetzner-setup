@@ -6,6 +6,8 @@
 #   uos-admin-access set "203.0.113.10/32 2001:db8::/48"   # or "any"
 #   uos-admin-access confirm      # keep the new rules
 #   uos-admin-access rollback     # restore the previous rules
+#   uos-admin-access open-ui      # open the web UI 11443 to everyone (after the wizard)
+#   uos-admin-access close-ui     # close it again (reachable via SSH tunnel only)
 #
 # After "set", the change is rolled back automatically after
 # ROLLBACK_SECONDS unless "confirm" is called (from a NEW SSH connection).
@@ -55,10 +57,23 @@ set_networks() { # set_networks <KEY> "<cidrs>"
 cmd="${1:-show}"
 case "$cmd" in
   show)
-    grep '^ADMIN_CIDRS=' "$SETTINGS"
-    ufw status | grep -E 'admin-ssh' || true
+    grep -E '^(ADMIN_CIDRS|UI_PUBLIC)=' "$SETTINGS"
+    ufw status | grep -E 'admin-ssh|uos-webui' || true
     ;;
   set) set_networks ADMIN_CIDRS "${2:-}" ;;
+  open-ui|close-ui)
+    value=$([[ "$cmd" == open-ui ]] && echo true || echo false)
+    tmp="$(mktemp)"
+    if grep -q '^UI_PUBLIC=' "$SETTINGS"; then
+      sed "s|^UI_PUBLIC=.*|UI_PUBLIC=\"${value}\"|" "$SETTINGS" > "$tmp"
+    else
+      cat "$SETTINGS" > "$tmp"; echo "UI_PUBLIC=\"${value}\"" >> "$tmp"
+    fi
+    cat "$tmp" > "$SETTINGS"
+    rm -f "$tmp"
+    /usr/local/sbin/uos-firewall >/dev/null
+    echo "Web UI public: ${value}"
+    ;;
   confirm)
     cancel_timer
     rm -f "$BACKUP"
@@ -76,7 +91,7 @@ case "$cmd" in
     fi
     ;;
   *)
-    echo "Usage: $0 {show|set|confirm|rollback}" >&2
+    echo "Usage: $0 {show|set|confirm|rollback|open-ui|close-ui}" >&2
     exit 2
     ;;
 esac

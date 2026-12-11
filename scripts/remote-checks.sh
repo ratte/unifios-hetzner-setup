@@ -65,7 +65,8 @@ fi
 ufw_status="$(ufw status verbose 2>/dev/null)"
 grep -q '^Status: active' <<<"$ufw_status" && pass "ufw active" || fail "ufw active"
 grep -q 'deny (incoming)' <<<"$ufw_status" && pass "ufw: incoming blocked by default" || fail "ufw: incoming blocked by default"
-rules=("${SSH_PORT}/tcp" "11443/tcp" "8080/tcp" "3478/udp" "80/tcp")
+rules=("${SSH_PORT}/tcp" "8080/tcp" "3478/udp" "80/tcp")
+[[ "${UI_PUBLIC:-false}" == "true" ]] && rules+=("11443/tcp")
 [[ "${ENABLE_REMOTE_SYSLOG:-false}" == "true" ]] && rules+=("5514/udp")
 [[ "${ENABLE_GUEST_PORTAL:-false}" == "true" ]] && rules+=("8444/tcp" "8880:8882/tcp")
 [[ "${ENABLE_SPEEDTEST:-false}" == "true" ]] && rules+=("6789/tcp")
@@ -77,6 +78,8 @@ for rule in "${rules[@]}"; do
   fi
 done
 pass "Admin networks (SSH)" "${ADMIN_CIDRS:-?}"
+if [[ "${UI_PUBLIC:-false}" == "true" ]]; then pass "Web UI public (setup wizard done)"
+else warn "Web UI public" "closed until the setup wizard is done – ./setup.sh wizard"; fi
 
 # --- Device syslog allowlist ---------------------------------------------------
 if [[ "${ENABLE_REMOTE_SYSLOG:-false}" == "true" ]]; then

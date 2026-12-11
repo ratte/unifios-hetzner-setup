@@ -32,13 +32,16 @@ cut-over, and rolling back means moving one IP back.
    to a tested version.
 2. **Deploy**: `./setup.sh`. The new server is reachable on its primary IP only. The
    Floating IP is already configured on it, but traffic does not arrive yet.
-3. **Setup wizard** at `https://<new-primary-ip>:11443` (self-signed certificate):
+3. **Setup wizard**: `./setup.sh deploy` opens an SSH tunnel to `https://localhost:11443`
+   (self-signed certificate; port 11443 stays closed to the internet). In that session:
    - *Proceed Without a UI Account* (local accounts only) and set a strong password for
      the owner `admin`.
    - UniFi Network → *Settings → System → Backups → Restore* the `.unf`.
 4. **Recreate the admins** in UniFi OS → *Admins & Users*, with new passwords and the
    same roles and site restrictions as before (e.g. Super Admin, site admin, view only).
-   Write the old list down beforehand.
+   Write the old list down beforehand. Then let the script open the web UI, or keep it
+   closed until the cut-over (`./setup.sh open-ui` later, `./setup.sh wizard` reopens the
+   tunnel).
 5. **Check** sites, devices (they show as offline: expected), WLANs and networks.
 6. **Cut-over**: `./setup.sh cutover`. It moves the Floating IP, requests the Let's
    Encrypt certificate and runs the tests. Devices reconnect within a few minutes. No

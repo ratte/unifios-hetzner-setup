@@ -4,7 +4,7 @@
 
 | Path | Content |
 |---|---|
-| `/etc/uos-setup/settings.env` | Admin user, SSH networks, ports, Floating IP, options |
+| `/etc/uos-setup/settings.env` | Admin user, SSH networks, web UI open (`UI_PUBLIC`), ports, Floating IP, options |
 | `/usr/local/sbin/uos-*` | Bootstrap, install, firewall, admin access, certificate, syslog allowlist |
 | `/var/log/uos-bootstrap.log` | Log of the initial setup |
 | `/var/lib/uos-setup/installed-version` | Installed UniFi OS Server version |
@@ -29,6 +29,21 @@
 ./setup.sh ssh 'sudo uos-cert show'                   # certificate served on 11443
 ./setup.sh test                                       # full functional test
 ```
+
+## Web UI and setup wizard
+
+After deploy, port 11443 is closed: an unconfigured UniFi OS would let anyone create the
+owner account. `./setup.sh wizard` opens an SSH tunnel (`https://localhost:11443`, local
+port changeable with `WIZARD_LOCAL_PORT`), you run the wizard (and, when migrating, the
+`.unf` restore), and after your confirmation the port is opened to everyone.
+
+```bash
+./setup.sh wizard      # tunnel to the UI, then open it
+./setup.sh open-ui     # open 11443 to everyone
+./setup.sh close-ui    # close it again (e.g. for maintenance), tunnel still works
+```
+
+On the server: `sudo uos-admin-access open-ui` / `close-ui`.
 
 ## Restricting SSH access
 
@@ -147,6 +162,7 @@ is only unassigned, never deleted. Remove DNS records yourself afterwards.
 | Direct login without the script | `ssh -p 2222 uadmin@<ip>` (or the user you chose) |
 | `SSH not reachable` | The local private key does not match the configured public key → set `SSH_KEY_FILE` or `ssh-add` |
 | Port 2222 suddenly `Connection refused` | fail2ban banned your IP after failed logins. Fix the key and wait for the ban to expire (1 h) |
+| Web UI times out after deploy | Expected until the wizard is done: `./setup.sh wizard` |
 | Web UI times out | `./setup.sh ssh 'sudo systemctl status uosserver; sudo ufw status | grep 11443'` |
 | cloud-init reports an error | `./setup.sh ssh 'sudo cloud-init status --long; sudo tail -100 /var/log/uos-bootstrap.log'` |
 | Installer: "not enough space" | `/home` needs ≥ 15 GB free; choose a larger `SERVER_TYPE` |

@@ -8,6 +8,8 @@
 #   ./setup.sh lint              Static checks (no Hetzner access)
 #   ./setup.sh ssh [command]     SSH into the server
 #   ./setup.sh admin-access <networks|any>   Restrict SSH (with auto-rollback)
+#   ./setup.sh wizard            Setup wizard via SSH tunnel, then open the web UI
+#   ./setup.sh open-ui | close-ui  Open/close the web UI 11443 to everyone
 #   ./setup.sh cert              Request/deploy the Let's Encrypt certificate
 #   ./setup.sh backup [full|unf] Full backup (UniFi OS stopped briefly) or the .unf autobackups
 #   ./setup.sh update [version]  Upgrade UniFi OS Server (default: UOS_VERSION from .env)
@@ -19,7 +21,7 @@ set -euo pipefail
 # shellcheck source=scripts/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib.sh"
 
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; }
 
 confirm() { # confirm "question"
   [[ "${AUTO_APPROVE:-false}" == "true" ]] && return 0
@@ -92,18 +94,64 @@ wait_for_dns() {
 }
 
 show_next_steps() {
-  local host="$UOS_DOMAIN"
-  migration_pending && host="$(server_ip)"
   echo
   info "Next steps"
-  echo "    1. Open https://${host}:${UOS_UI_PORT}"
-  migration_pending && echo "       (self-signed certificate until the cut-over – accept the warning once)"
-  echo "    2. Setup wizard – finish it right away (until then anyone can claim the server):"
-  echo "       \"Proceed Without a UI Account\" for local accounts only. Use strong passwords."
-  echo "    3. Migration: UniFi Network → Settings → System → Backups → Restore the .unf"
-  echo "       of the old controller, then recreate the admins (docs/MIGRATION.md)."
-  migration_pending && echo "    4. When everything looks right: ./setup.sh cutover"
+  echo "    1. ./setup.sh wizard   – setup wizard via SSH tunnel (port ${UOS_UI_PORT} is still closed)"
+  echo "    2. Migration: restore the .unf in the wizard session and recreate the admins"
+  echo "       (docs/MIGRATION.md), then ./setup.sh cutover"
   return 0
+}
+
+# Setup wizard through an SSH tunnel: port 11443 stays closed to the internet
+# until the owner account exists, so nobody else can claim the server.
+cmd_wizard() {
+  load_env
+  [[ -t 0 ]] || die "The setup wizard needs an interactive terminal."
+  require_cmd ssh nc
+  ssh_opts
+  local lp="${WIZARD_LOCAL_PORT:-11443}" pid deadline
+  nc -z 127.0.0.1 "$lp" 2>/dev/null && die "Local port ${lp} is in use – set WIZARD_LOCAL_PORT in .env."
+  info "Opening an SSH tunnel: https://localhost:${lp} → server 127.0.0.1:${UOS_UI_PORT}"
+  ssh "${SSH_OPTS[@]}" -N -o ExitOnForwardFailure=yes \
+    -L "127.0.0.1:${lp}:127.0.0.1:${UOS_UI_PORT}" "${ADMIN_USER}@$(server_ip)" &
+  pid=$!
+  # shellcheck disable=SC2064
+  trap "kill $pid 2>/dev/null || true" EXIT
+  deadline=$((SECONDS + 30))
+  until nc -z 127.0.0.1 "$lp" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null && (( SECONDS < deadline )) || die "SSH tunnel could not be opened."
+    sleep 1
+  done
+  ok "Tunnel open"
+  echo
+  echo "    Open https://localhost:${lp} (accept the certificate warning once) and:"
+  echo "    1. Setup wizard: \"Proceed Without a UI Account\" for local accounts only."
+  echo "       Use a long, unique password – local accounts have no MFA."
+  echo "    2. Migration: UniFi Network → Settings → System → Backups → restore the .unf,"
+  echo "       then recreate the admins under Admins & Users (docs/MIGRATION.md)."
+  echo
+  read -r -p "Press Enter when the setup wizard is finished (Ctrl+C = abort, the web UI stays closed) " _
+  kill "$pid" 2>/dev/null || true
+  trap - EXIT
+  ok "Tunnel closed"
+  if confirm "Open the web UI (port ${UOS_UI_PORT}) to everyone now?"; then
+    cmd_open_ui true
+  else
+    info "Web UI stays closed. Later: ./setup.sh open-ui   (or use ./setup.sh wizard again)"
+  fi
+}
+
+ui_public() { remote "sudo grep -q '^UI_PUBLIC=\"true\"' /etc/uos-setup/settings.env" 2>/dev/null; }
+
+cmd_open_ui() { # cmd_open_ui <true|false>
+  local action="open-ui"
+  [[ "${1:-true}" == true ]] || action="close-ui"
+  remote "sudo uos-admin-access ${action}"
+  if [[ "$action" == open-ui ]]; then
+    ok "Web UI open: https://${UOS_DOMAIN}:${UOS_UI_PORT}"
+  else
+    ok "Web UI closed (reachable via ./setup.sh wizard only)"
+  fi
 }
 
 # Ask for the username on the new server (suggestion from .env, default "uadmin").
@@ -241,7 +289,13 @@ cmd_deploy() {
     cmd_cert_remote || warn "Certificate not ready yet – './setup.sh cert' later."
   fi
 
-  show_next_steps
+  if ui_public; then
+    ok "Web UI already public (setup wizard done)"
+  elif [[ -t 0 ]]; then
+    cmd_wizard
+  else
+    show_next_steps
+  fi
   echo
   info "Functional test"
   local test_rc=0
@@ -387,6 +441,9 @@ main() {
     lint)          bash "$REPO_DIR/scripts/lint.sh" ;;
     ssh)           load_env; ssh_opts; exec ssh "${SSH_OPTS[@]/BatchMode=yes/BatchMode=no}" "${ADMIN_USER}@$(server_ip)" "$@" ;;
     admin-access)  cmd_admin_access "$@" ;;
+    wizard)        cmd_wizard ;;
+    open-ui)       load_env; cmd_open_ui true ;;
+    close-ui)      load_env; cmd_open_ui false ;;
     cert)          load_env; cmd_cert_remote ;;
     backup)        cmd_backup "$@" ;;
     update)        cmd_update "$@" ;;
