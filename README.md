@@ -30,25 +30,7 @@ Hetzner **Floating IP** is moved over only when the new server is ready
 
 ## Architecture
 
-```
-                 Internet
-   devices ──8080/tcp, 3478/udp, 5514/udp───┐
-   admins ───11443/tcp (web UI, after wizard)┤
-   admins ───2222/tcp  (ADMIN_ALLOWED_CIDRS)┤
-   Let's Encrypt ──80/tcp (certbot)─────────┤
-                                            ▼
-        Floating IP (optional) + primary IPv4/IPv6
- ┌──────────────── Hetzner Cloud VM (Ubuntu 26.04) ─────────────────┐
- │ ufw (default deny) · nftables inet uos_syslog · fail2ban         │
- │ sshd :2222 (key only)            certbot ─▶ uos-cert deploy       │
- │                                                                   │
- │ uosserver.service (rootless podman, pasta keeps source IPs)      │
- │   UniFi OS ── UniFi Network ── MongoDB                           │
- │   volumes: /home/uosserver/.local/share/containers/storage/...   │
- │                                                                   │
- │ timers: uos-syslog-allowlist (1 min), uos-syslog-cleanup (daily)  │
- └───────────────────────────────────────────────────────────────────┘
-```
+![Architecture: the admin machine creates the server via the Hetzner API and reaches it by SSH; browsers reach the UniFi OS web UI on 11443 after the setup wizard; UniFi devices inform on 8080, use STUN on 3478 and send syslog on 5514, which an nftables allowlist limits to adopted devices; everything else is blocked by ufw](docs/architecture.svg)
 
 ## Repository layout
 
@@ -60,6 +42,8 @@ Hetzner **Floating IP** is moved over only when the new server is ready
 | `server/` | Scripts and units installed on the server (`/usr/local/sbin/uos-*`) |
 | `scripts/` | Shared library, requirements, lint, tests |
 | `tests/render/` | Offline render test of the cloud-init module |
+| `tests/vagrant/` | Local dress rehearsal in Vagrant/VirtualBox (real cloud-init + bootstrap, `run.sh up/test/setup/destroy`) |
+| `docs/architecture.svg` | Architecture diagram |
 | `docs/OPERATIONS.md` | Day-to-day operations, backup, troubleshooting |
 | `docs/MIGRATION.md` | Moving a legacy UniFi Network controller to this server |
 
@@ -76,7 +60,7 @@ Hetzner **Floating IP** is moved over only when the new server is ready
 ./setup.sh wizard            Setup wizard via SSH tunnel, then open the web UI
 ./setup.sh open-ui | close-ui  Open/close the web UI 11443 to everyone
 ./setup.sh cert              Request/deploy the Let's Encrypt certificate
-./setup.sh backup [full|unf] Full backup (UniFi OS stopped briefly) or the .unf autobackups
+./setup.sh backup [full|unf] Full backup (UniFi OS stopped briefly) or only the autobackups
 ./setup.sh update [version]  Upgrade UniFi OS Server (default: UOS_VERSION from .env)
 ./setup.sh cutover           Move the Floating IP (and all devices) to this server
 ./setup.sh recreate          Rebuild the server (data is lost – run backup first!)
@@ -115,9 +99,14 @@ Hetzner **Floating IP** is moved over only when the new server is ready
 
 ## Status
 
-Static checks (`./setup.sh lint`: shellcheck, OpenTofu validate, cloud-init render test)
-pass. The UniFi OS Server installer, the `.unf` restore and the certificate swap were
-tested in a local VM; a full deployment on Hetzner is the next step.
+- `./setup.sh lint` (shellcheck, OpenTofu validate, cloud-init render test) passes.
+- Local dress rehearsal (`tests/vagrant/run.sh`, Ubuntu 24.04, UniFi OS Server 6.0.24):
+  the real cloud-init user_data and bootstrap, then `setup.sh test` (66 checks), the
+  wizard tunnel, `open-ui`/`close-ui`, certificate deploy, the syslog allowlist with the
+  real UniFi access.log, both backups, `update`, `admin-access` incl. automatic rollback,
+  and a reboot – all passing.
+- Not covered locally: the Hetzner API (server, SSH keys, Floating IP assignment) and a
+  real Let's Encrypt certificate. Both run with the first deployment.
 
 ## Requirements
 

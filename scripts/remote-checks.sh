@@ -100,7 +100,8 @@ jails="$(fail2ban-client status 2>/dev/null | sed -n 's/.*Jail list:[[:space:]]*
 
 # --- Automatic updates ---------------------------------------------------------
 check "unattended-upgrades active" systemctl is-active --quiet unattended-upgrades
-apt-config dump 2>/dev/null | grep -q 'APT::Periodic::Unattended-Upgrade "1"' \
+apt_cfg="$(apt-config dump 2>/dev/null)"   # no pipe into grep -q: SIGPIPE + pipefail
+grep -q 'APT::Periodic::Unattended-Upgrade "1"' <<<"$apt_cfg" \
   && pass "Automatic security updates enabled" \
   || fail "Automatic security updates enabled"
 
@@ -139,7 +140,7 @@ fi
 
 # --- Floating IP ---------------------------------------------------------------
 if [[ -n "${FLOATING_IP:-}" ]]; then
-  ip -4 -o addr show | grep -q " ${FLOATING_IP}/" && pass "Floating IP configured" "$FLOATING_IP" \
+  grep -q " ${FLOATING_IP}/" <<<"$(ip -4 -o addr show)" && pass "Floating IP configured" "$FLOATING_IP" \
     || fail "Floating IP configured" "$FLOATING_IP not on any interface"
 fi
 

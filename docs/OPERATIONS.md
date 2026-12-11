@@ -113,7 +113,7 @@ which never happens with a normal Let's Encrypt renewal.
 
 ```bash
 ./setup.sh backup         # full → .state/backups/uos-full-YYYYMMDD-HHMMSS.tar.gz
-./setup.sh backup unf     # only the UniFi Network autobackups (.unf), no downtime
+./setup.sh backup unf     # only the autobackups (.unf + UniFi OS system backups), no downtime
 ```
 
 The full backup stops UniFi OS for a few minutes (devices keep working) and contains

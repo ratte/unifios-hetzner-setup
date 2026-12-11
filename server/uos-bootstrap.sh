@@ -28,6 +28,8 @@ fi
 
 # --- SSH ---------------------------------------------------------------------
 log "Moving SSH to port ${SSH_PORT:-2222}"
+# With socket activation /run/sshd does not exist yet, and "sshd -t" needs it.
+install -d -m 0755 /run/sshd
 sshd -t
 # Since 24.04, Ubuntu starts sshd via socket activation (ssh.socket, port 22).
 # Switch to the classic ssh.service so that "Port" from sshd_config applies.
@@ -40,7 +42,18 @@ systemctl restart ssh.service
 # --- Floating IP -------------------------------------------------------------
 if [[ -n "${FLOATING_IP:-}" ]]; then
   log "Configuring Floating IP ${FLOATING_IP} (traffic arrives once it is assigned)"
+  # The netplan file must use the same netplan ID as the public interface
+  # (on Hetzner "eth0"); otherwise it would define a second, ignored config.
+  iface="$(ip -4 route show default | awk '{print $5; exit}')"
+  net_file="$(networkctl status "$iface" 2>/dev/null | sed -n 's|.*Network File: .*/10-netplan-\(.*\)\.network$|\1|p')"
+  if [[ -n "$net_file" && "$net_file" != "eth0" ]]; then
+    log "Public interface uses netplan ID '${net_file}' – adapting 60-floating-ip.yaml"
+    sed -i "s|^    eth0:|    ${net_file}:|" /etc/netplan/60-floating-ip.yaml
+  fi
   netplan apply
+  sleep 2
+  grep -q " ${FLOATING_IP}/" <<<"$(ip -4 -o addr show)" \
+    || log "WARNING: Floating IP ${FLOATING_IP} is not configured on any interface"
 fi
 
 # --- Firewall ----------------------------------------------------------------

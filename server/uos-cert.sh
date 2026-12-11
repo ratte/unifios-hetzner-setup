@@ -30,11 +30,12 @@ die() { log "ERROR: $*"; exit 1; }
 local_ips() { ip -4 -o addr show scope global | awk '{ sub(/\/.*/, "", $4); print $4 }'; }
 
 dns_points_here() {
-  local a ip
+  local a ip mine
   a="$(dig +short A "$UOS_DOMAIN" @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' || true)"
   [[ -n "$a" ]] || return 1
+  mine="$(local_ips)"
   for ip in $a; do
-    local_ips | grep -qx "$ip" || return 1
+    grep -qx "$ip" <<<"$mine" || return 1
   done
   # Note: a Floating IP that is configured here but still assigned to another
   # server also passes this check; certbot then simply fails (harmless).

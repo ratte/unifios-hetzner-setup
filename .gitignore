@@ -12,3 +12,7 @@ terraform/*.tfvars
 terraform/crash.log
 terraform/override.tf
 terraform/*_override.tf
+
+# Vagrant test (tests/vagrant)
+tests/vagrant/.work/
+tests/vagrant/.vagrant/

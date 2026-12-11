@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820" role="img" aria-label="Architecture of the UniFi OS Server on Hetzner">
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; }
+    .t { font-weight: 600; font-size: 15px; }
+    .s { font-size: 11.5px; }
+    .m, .lbl { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11px; }
+    .box { stroke-width: 1.2; }
+    .server { fill: none; stroke-width: 1.6; }
+    .pod { fill: none; stroke-width: 1.2; stroke-dasharray: 5 4; }
+    .e { fill: none; stroke-width: 1.8; }
+    .tun { stroke-dasharray: 6 4; }
+    .deny.d { stroke-dasharray: 4 4; }
+    .bg { fill: #f5f7f9; }
+    text { fill: #18212b; }
+    .s, .lbl { fill: #5d6b79; }
+    .box { fill: #ffffff; stroke: #b9c4cf; }
+    .box.uni { stroke: #2563c9; }
+    .server { stroke: #18212b; }
+    .wall, .row { fill: #e6ebf0; }
+    .pod { stroke: #b9c4cf; }
+    .chip { fill: #ffffff; stroke: #b9c4cf; }
+    .chip.no { stroke: #c8402f; }
+    .chip.dev { stroke: #0f8f6c; }
+    .admin { stroke: #18212b; }
+    .https { stroke: #2563c9; }
+    .dev { stroke: #0f8f6c; }
+    .deny { stroke: #c8402f; }
+    .ha { fill: #18212b; } .hh { fill: #2563c9; } .hv { fill: #0f8f6c; } .hd { fill: #c8402f; }
+    text.c-dev { fill: #0f8f6c; } text.c-deny { fill: #c8402f; } text.c-https { fill: #2563c9; }
+    @media (prefers-color-scheme: dark) {
+    .bg { fill: #11171d; }
+    text { fill: #e3e9ef; }
+    .s, .lbl { fill: #8e9cab; }
+    .box { fill: #1a222b; stroke: #3b4855; }
+    .box.uni { stroke: #6ea2ff; }
+    .server { stroke: #e3e9ef; }
+    .wall, .row { fill: #222c36; }
+    .pod { stroke: #3b4855; }
+    .chip { fill: #1a222b; stroke: #3b4855; }
+    .chip.no { stroke: #f07563; }
+    .chip.dev { stroke: #3cc79e; }
+    .admin { stroke: #e3e9ef; }
+    .https { stroke: #6ea2ff; }
+    .dev { stroke: #3cc79e; }
+    .deny { stroke: #f07563; }
+    .ha { fill: #e3e9ef; } .hh { fill: #6ea2ff; } .hv { fill: #3cc79e; } .hd { fill: #f07563; }
+    text.c-dev { fill: #3cc79e; } text.c-deny { fill: #f07563; } text.c-https { fill: #6ea2ff; }
+    }
+  </style>
+  <rect class="bg" fill="#f5f7f9" x="0" y="0" width="1200" height="820" rx="12"/>
+  <defs>
+    <marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ha" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="mh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hh" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="mv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hv" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="md" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+
+  <!-- Server and firewall wall -->
+  <rect class="wall" x="330" y="130" width="60" height="630"/>
+  <rect class="server" x="330" y="130" width="830" height="630" rx="10"/>
+  <text class="t" x="410" y="160">Hetzner Cloud VM</text>
+  <text class="s" x="548" y="160">Ubuntu 26.04 · primary IPv4/IPv6 + Floating IP (optional)</text>
+  <text class="m" x="360" y="160" text-anchor="middle">ufw</text>
+  <text class="m" x="360" y="174" text-anchor="middle">nft</text>
+
+  <!-- Podman area -->
+  <rect class="pod" x="420" y="290" width="710" height="340" rx="8"/>
+  <text class="lbl" x="536" y="310">rootless podman · user uosserver · uosserver.service · pasta keeps source IPs</text>
+
+  <!-- Edges (below the boxes) -->
+  <path class="e admin" d="M140 150 V60 H378" marker-end="url(#ma)"/>
+  <text class="lbl" x="160" y="52">tofu apply</text>
+  <path class="e admin" d="M480 90 V128" marker-end="url(#ma)"/>
+  <text class="lbl" x="490" y="116">cloud-init</text>
+
+  <path class="e admin" d="M240 205 H428" marker-end="url(#ma)"/>
+  <text class="lbl" x="252" y="197">ssh · tunnel</text>
+  <path class="e deny d" d="M240 250 H334"/>
+  <path class="e admin tun" d="M515 245 V318" marker-end="url(#ma)"/>
+  <text class="lbl" x="523" y="278">ssh -L → :11443</text>
+
+  <path class="e deny" d="M700 245 V266 H392" marker-end="url(#md)"/>
+  <text class="lbl" x="610" y="260">ban</text>
+
+  <path class="e https" d="M240 365 H468" marker-end="url(#mh)"/>
+  <text class="lbl" x="252" y="357">https</text>
+
+  <path class="e dev" d="M240 495 H480" marker-end="url(#mv)"/>
+  <text class="lbl" x="252" y="487">inform</text>
+  <path class="e dev" d="M240 525 H480" marker-end="url(#mv)"/>
+  <text class="lbl" x="252" y="517">STUN</text>
+  <path class="e dev" d="M240 560 H480" marker-end="url(#mv)"/>
+  <text class="lbl" x="252" y="552">syslog</text>
+
+  <path class="e deny" d="M240 679 H332" marker-end="url(#md)"/>
+  <text class="lbl" x="252" y="671">dropped</text>
+
+  <path class="e https" d="M1070 90 V173" marker-end="url(#mh)"/>
+  <text class="lbl" x="1080" y="112">HTTP-01</text>
+  <path class="e https" d="M1070 245 V365 H702" marker-end="url(#mh)"/>
+  <text class="lbl" x="770" y="357">uos-cert deploy · unifi-core.crt</text>
+
+  <path class="e admin" d="M700 475 H758" marker-end="url(#ma)"/>
+  <path class="e admin" d="M700 575 H758" marker-end="url(#ma)"/>
+
+  <path class="e dev" d="M775 610 V653" marker-end="url(#mv)"/>
+  <text class="lbl" x="783" y="644">access.log</text>
+  <path class="e admin" d="M960 610 V653" marker-end="url(#ma)"/>
+  <text class="lbl" x="968" y="644">logs/remote</text>
+  <path class="e dev" d="M445 653 V592 H360 V573" marker-end="url(#mv)"/>
+  <text class="lbl" x="453" y="646">fills nft set allowed_v4</text>
+
+  <!-- Firewall openings -->
+  <rect class="chip" x="336" y="194" width="48" height="22" rx="4"/>
+  <text class="m" x="360" y="209" text-anchor="middle">2222</text>
+  <rect class="chip no" x="336" y="239" width="48" height="22" rx="4"/>
+  <text class="m c-deny" x="360" y="254" text-anchor="middle">22 ✕</text>
+  <rect class="chip" x="336" y="354" width="48" height="22" rx="4"/>
+  <text class="m" x="360" y="369" text-anchor="middle">11443</text>
+  <text class="lbl" x="360" y="392" text-anchor="middle">after</text>
+  <text class="lbl" x="360" y="404" text-anchor="middle">wizard</text>
+  <rect class="chip dev" x="336" y="484" width="48" height="22" rx="4"/>
+  <text class="m" x="360" y="499" text-anchor="middle">8080</text>
+  <rect class="chip dev" x="336" y="514" width="48" height="22" rx="4"/>
+  <text class="m" x="360" y="529" text-anchor="middle">3478</text>
+  <rect class="chip dev" x="336" y="549" width="48" height="22" rx="4"/>
+  <text class="m" x="360" y="564" text-anchor="middle">5514</text>
+  <rect class="chip no" x="336" y="668" width="48" height="22" rx="4"/>
+  <text class="m c-deny" x="360" y="683" text-anchor="middle">5514✕</text>
+  <rect class="chip" x="1046" y="119" width="48" height="22" rx="4"/>
+  <text class="m" x="1070" y="134" text-anchor="middle">80</text>
+
+  <!-- Outside world -->
+  <rect class="box" x="40" y="150" width="200" height="110" rx="8"/>
+  <text class="t" x="60" y="182">Admin machine</text>
+  <text class="s" x="60" y="202">setup.sh · OpenTofu</text>
+  <text class="s" x="60" y="220">SSH key</text>
+
+  <rect class="box" x="40" y="325" width="200" height="80" rx="8"/>
+  <text class="t" x="60" y="357">Browser</text>
+  <text class="s" x="60" y="377">unifi.example.com:11443</text>
+
+  <rect class="box" x="40" y="460" width="200" height="130" rx="8"/>
+  <text class="t c-dev" x="60" y="490">UniFi devices</text>
+  <text class="s" x="60" y="510">APs · switches · gateways</text>
+  <text class="s" x="60" y="530">inform to unifi.example.com</text>
+  <text class="s" x="60" y="548">(Floating IP)</text>
+  <text class="s" x="60" y="575">dynamic IPs welcome</text>
+
+  <rect class="box" x="40" y="640" width="200" height="75" rx="8"/>
+  <text class="t" x="60" y="670">Unknown senders</text>
+  <text class="s" x="60" y="690">scanners · syslog spam</text>
+
+  <rect class="box" x="380" y="30" width="200" height="60" rx="8"/>
+  <text class="t" x="400" y="58">Hetzner API</text>
+  <text class="s" x="400" y="76">hcloud · Floating IP</text>
+
+  <rect class="box" x="960" y="30" width="200" height="60" rx="8"/>
+  <text class="t" x="980" y="58">Let's Encrypt</text>
+  <text class="s" x="980" y="76">certbot standalone</text>
+
+  <!-- System -->
+  <rect class="box" x="430" y="175" width="170" height="70" rx="8"/>
+  <text class="t" x="448" y="203">sshd</text>
+  <text class="s" x="448" y="223">public key only</text>
+
+  <rect class="box" x="630" y="175" width="140" height="70" rx="8"/>
+  <text class="t" x="648" y="203">fail2ban</text>
+  <text class="s" x="648" y="223">sshd · recidive</text>
+
+  <rect class="box" x="800" y="175" width="180" height="70" rx="8"/>
+  <text class="t" x="818" y="203">auto updates</text>
+  <text class="s" x="818" y="223">reboot at 04:00</text>
+
+  <rect class="box" x="1000" y="175" width="140" height="70" rx="8"/>
+  <text class="t" x="1018" y="203">certbot</text>
+  <text class="s" x="1018" y="223">renewal timer</text>
+
+  <!-- UniFi OS -->
+  <rect class="box uni" x="470" y="320" width="230" height="90" rx="8"/>
+  <text class="t c-https" x="486" y="343">UniFi OS · unifi-core</text>
+  <rect class="row" x="482" y="354" width="206" height="22" rx="4"/>
+  <text class="m" x="494" y="369">:11443  web UI · admins</text>
+  <text class="s" x="486" y="398">local accounts, owner + admins</text>
+
+  <rect class="box uni" x="470" y="440" width="230" height="160" rx="8"/>
+  <text class="t c-dev" x="486" y="466">UniFi Network</text>
+  <rect class="row" x="482" y="484" width="206" height="22" rx="4"/>
+  <text class="m" x="494" y="499">:8080  inform</text>
+  <rect class="row" x="482" y="514" width="206" height="22" rx="4"/>
+  <text class="m" x="494" y="529">:3478  STUN</text>
+  <rect class="row" x="482" y="549" width="206" height="22" rx="4"/>
+  <text class="m" x="494" y="564">:5514  device syslog</text>
+  <text class="s" x="486" y="590">sites · devices · WLANs · clients</text>
+
+  <rect class="box" x="760" y="440" width="240" height="70" rx="8"/>
+  <text class="t" x="778" y="468">MongoDB</text>
+  <text class="s" x="778" y="488">127.0.0.1:27117 · internal only</text>
+
+  <rect class="box" x="760" y="535" width="340" height="75" rx="8"/>
+  <text class="t" x="778" y="563">podman volumes</text>
+  <text class="s" x="778" y="583">config · certificate · autobackups · logs</text>
+  <text class="s" x="778" y="600">→ ./setup.sh backup</text>
+
+  <!-- Timers -->
+  <rect class="box" x="430" y="655" width="350" height="80" rx="8"/>
+  <text class="t c-dev" x="448" y="683">uos-syslog-allowlist</text>
+  <text class="s" x="448" y="703">every minute: IPs with /inform → HTTP 200</text>
+  <text class="s" x="448" y="721">in the last 24 h, never emptied</text>
+
+  <rect class="box" x="810" y="655" width="300" height="80" rx="8"/>
+  <text class="t" x="828" y="683">uos-syslog-cleanup</text>
+  <text class="s" x="828" y="703">daily: delete old files,</text>
+  <text class="s" x="828" y="721">truncate files &gt; 200 MB</text>
+
+  <!-- Legend -->
+  <path class="e https" d="M250 792 H290"/><text x="300" y="796">Web UI / certificate</text>
+  <path class="e dev" d="M470 792 H510"/><text x="520" y="796">Devices</text>
+  <path class="e admin" d="M620 792 H660"/><text x="670" y="796">Management</text>
+  <path class="e admin tun" d="M790 792 H830"/><text x="840" y="796">SSH tunnel</text>
+  <path class="e deny" d="M950 792 H990"/><text x="1000" y="796">blocked</text>
+</svg>

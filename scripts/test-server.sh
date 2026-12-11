@@ -51,7 +51,8 @@ section "Checks from outside"
 SSH_P="$(server_ssh_port)"
 UI_PUBLIC=false
 remote "sudo grep -q '^UI_PUBLIC=\"true\"' /etc/uos-setup/settings.env" 2>/dev/null && UI_PUBLIC=true
-open_ports=("$SSH_P" 8080 80)
+# Port 80 only listens while certbot issues a certificate (ufw rule: checked on the server).
+open_ports=("$SSH_P" 8080)
 if [[ "$UI_PUBLIC" == "true" ]]; then
   open_ports+=("$UOS_UI_PORT")
 elif nc -z -w 3 "$IP" "$UOS_UI_PORT" 2>/dev/null; then
@@ -74,6 +75,12 @@ for port in "${closed_ports[@]}"; do
   else result PASS "Port $port closed"; fi
 done
 
+# The two negative SSH tests below are failed logins on purpose. Exempt our own
+# address (as the server sees it) from fail2ban meanwhile, otherwise running the
+# test twice within 10 minutes bans the admin for an hour.
+client_ip="$(remote 'echo "${SSH_CONNECTION%% *}"' 2>/dev/null || true)"
+[[ -n "$client_ip" ]] && remote "sudo fail2ban-client set sshd addignoreip $client_ip" >/dev/null 2>&1
+
 ssh_opts
 root_out="$(ssh "${SSH_OPTS[@]}" "root@$IP" true 2>&1)" \
   && result FAIL "SSH as root rejected" "login possible!" \
@@ -86,6 +93,11 @@ if grep -q 'Permission denied (publickey)' <<<"$pw_out"; then
   result PASS "SSH offers public key login only"
 else
   result FAIL "SSH offers public key login only" "$(tail -n1 <<<"$pw_out" | cut -c1-60)"
+fi
+if [[ -n "$client_ip" ]]; then
+  sleep 3   # let fail2ban process (and ignore) the journal lines first
+  remote "sudo fail2ban-client set sshd delignoreip $client_ip" >/dev/null 2>&1 \
+    || warn "Could not remove $client_ip from the fail2ban ignore list"
 fi
 
 # Inform endpoint (devices): any HTTP answer counts, unknown devices get 4xx.

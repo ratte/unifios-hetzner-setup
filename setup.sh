@@ -11,7 +11,7 @@
 #   ./setup.sh wizard            Setup wizard via SSH tunnel, then open the web UI
 #   ./setup.sh open-ui | close-ui  Open/close the web UI 11443 to everyone
 #   ./setup.sh cert              Request/deploy the Let's Encrypt certificate
-#   ./setup.sh backup [full|unf] Full backup (UniFi OS stopped briefly) or the .unf autobackups
+#   ./setup.sh backup [full|unf] Full backup (UniFi OS stopped briefly) or only the autobackups
 #   ./setup.sh update [version]  Upgrade UniFi OS Server (default: UOS_VERSION from .env)
 #   ./setup.sh cutover           Move the Floating IP (and all devices) to this server
 #   ./setup.sh recreate          Rebuild the server (data is lost – run backup first!)
@@ -339,21 +339,32 @@ cmd_backup() {
       warn "UniFi OS is stopped during the backup (a few minutes). Devices keep working."
       confirm "Continue?" || die "Aborted."
       info "Full backup (container volumes, settings, certificates)"
-      # shellcheck disable=SC2016
-      remote 'source /etc/uos-setup/settings.env
-        sudo systemctl stop uosserver
-        sudo tar --numeric-owner -czf - -C / "${UOS_VOLUMES#/}" etc/uos-setup etc/letsencrypt var/lib/uos-setup
-        rc=$?; sudo systemctl start uosserver; [ "$rc" -le 1 ]' > "$file" \
-        || { rm -f "$file"; die "Backup failed"; }
+      # Runs as root (settings.env is readable by root only); stdout is the archive.
+      remote 'sudo bash -s' > "$file" <<'REMOTE' || { rm -f "$file"; die "Backup failed"; }
+source /etc/uos-setup/settings.env
+paths=()
+for p in "${UOS_VOLUMES#/}" etc/uos-setup etc/letsencrypt var/lib/uos-setup; do
+  [[ -e "/$p" ]] && paths+=("$p")
+done
+systemctl stop uosserver
+tar --numeric-owner -czf - -C / "${paths[@]}"
+rc=$?
+systemctl start uosserver
+# tar exit code 1 = "file changed while reading" (harmless)
+(( rc <= 1 ))
+REMOTE
       ;;
     unf)
       file="$dir/uos-autobackups-$(date +%Y%m%d-%H%M%S).tar"
-      info "Copying the UniFi Network autobackups (.unf)"
-      # shellcheck disable=SC2016
-      remote 'source /etc/uos-setup/settings.env
-        cd / && sudo find "${UOS_VOLUMES#/}" -path "*autobackup*" -name "*.unf" -print0 \
-          | sudo tar --null -cf - -T -' > "$file" || { rm -f "$file"; die "Backup failed"; }
-      tar -tf "$file" | grep -q '\.unf$' || warn "No .unf found – are automatic backups enabled in UniFi Network?"
+      info "Copying the autobackups (UniFi Network .unf, UniFi OS system backups)"
+      remote 'sudo bash -s' > "$file" <<'REMOTE' || { rm -f "$file"; die "Backup failed"; }
+set -o pipefail
+source /etc/uos-setup/settings.env
+# UniFi Network autobackups (.unf) and UniFi OS system backups (incl. admin accounts)
+cd / && find "${UOS_VOLUMES#/}" \( -path "*/unifi/data/backup/autobackup/*.unf" -o -path "*/unifi-core/backups/*" \) -type f -print0 \
+  | tar --null -cf - -T -
+REMOTE
+      [[ -n "$(tar -tf "$file")" ]] || warn "No backups found yet – enable automatic backups in UniFi Network / UniFi OS."
       ;;
     *) die "Usage: ./setup.sh backup [full|unf]" ;;
   esac
